@@ -77,6 +77,50 @@
       </div>
     </header>
 
+    <!-- HESAP SEÇİCİ (1. Hesap, 2. Hesap vb. - Ekle & Sil) -->
+    <section class="bg-surface-800/80 p-2 rounded-2xl border border-blue-500/30 shadow-lg shadow-black/20 flex items-center gap-2">
+      <div class="relative flex-1">
+        <select
+          id="accountSelect"
+          aria-label="Hesap seçin"
+          class="w-full appearance-none bg-surface-900 border border-surface-600 rounded-xl pl-3.5 pr-9 py-2.5 text-sm font-bold text-blue-400 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition cursor-pointer"
+        >
+          <!-- JS ile doldurulacak -->
+        </select>
+        <div class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-blue-400/70">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 12 15 18 9"></polyline>
+          </svg>
+        </div>
+      </div>
+      <button
+        id="deleteAccountBtn"
+        type="button"
+        title="Seçili hesabı sil"
+        aria-label="Seçili hesabı sil"
+        class="hidden shrink-0 bg-rose-500/10 hover:bg-rose-500/20 active:scale-95 text-rose-400 border border-rose-500/30 p-3 rounded-xl transition flex items-center justify-center"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="3 6 5 6 21 6"></polyline>
+          <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+          <path d="M10 11v6"></path>
+          <path d="M14 11v6"></path>
+          <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+        </svg>
+      </button>
+      <button
+        id="openAddAccountBtn"
+        type="button"
+        class="shrink-0 bg-blue-500/15 hover:bg-blue-500/25 active:scale-95 text-blue-400 border border-blue-500/30 font-bold text-xs px-3.5 py-3 rounded-xl transition flex items-center gap-1.5"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="12" y1="5" x2="12" y2="19"></line>
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+        Hesap
+      </button>
+    </section>
+
     <!-- ENSTRÜMAN SEÇİCİ (EN ÜSTTE - AÇILIR KUTU & YENİ ÜRÜN EKLEME) -->
     <section class="bg-surface-800 p-2 rounded-2xl border border-surface-600/80 shadow-lg shadow-black/20 flex items-center gap-2">
       <div class="relative flex-1">
@@ -359,6 +403,38 @@
     </form>
   </div>
 
+  <!-- Yeni Hesap Ekleme Penceresi -->
+  <div id="addAccountModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm px-4">
+    <form id="addAccountForm" class="w-full max-w-xs bg-surface-800 border border-surface-600 rounded-2xl p-5 shadow-2xl space-y-4" novalidate>
+      <div class="space-y-1">
+        <h3 class="text-base font-bold text-white">Yeni Hesap Ekle</h3>
+        <p class="text-xs text-gray-400">Takip etmek istediğiniz hesabın adını yazın.</p>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label for="newAccountName" class="block text-[11px] font-medium text-gray-400 mb-1">Hesap Adı</label>
+          <input
+            type="text"
+            id="newAccountName"
+            placeholder="Örn: 2. Hesap, Fon Hesabı"
+            maxlength="28"
+            class="w-full bg-surface-900 border border-surface-600 rounded-xl px-3.5 py-2.5 text-sm font-bold text-white placeholder-gray-600 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+            required
+          />
+        </div>
+        <p id="accountFormError" class="hidden text-xs text-rose-400 font-medium"></p>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button id="cancelAddAccountBtn" type="button" class="py-2.5 rounded-xl bg-surface-700 hover:bg-surface-600 text-gray-200 text-sm font-semibold transition">
+          Vazgeç
+        </button>
+        <button type="submit" class="py-2.5 rounded-xl bg-blue-500 hover:bg-blue-400 text-white text-sm font-extrabold transition">
+          Kaydet
+        </button>
+      </div>
+    </form>
+  </div>
+
   <!-- Uygulama Mantığı -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
@@ -382,11 +458,17 @@
     let stateDocRef = null;
     let isRemoteUpdate = false;
 
-    // Varsayılan enstrüman yok; kullanıcı tüm ürünleri kendisi ekleyip silebilir
+    // Çoklu hesap yapısı: Her hesabın kendi ürünleri ve işlemleri bağımsızdır
     let state = {
-      activeInstrument: '',
-      instruments: {},
-      data: {}
+      activeAccount: 'acc_default',
+      accounts: {
+        acc_default: {
+          name: '1. Hesap',
+          activeInstrument: '',
+          instruments: {},
+          data: {}
+        }
+      }
     };
 
     const syncDot = document.getElementById('syncDot');
@@ -405,24 +487,49 @@
       syncText.textContent = text;
     }
 
+    // Aktif hesap nesnesine kolay erişim
+    function getCurrentAccount() {
+      if (!state.activeAccount || !state.accounts[state.activeAccount]) {
+        const keys = Object.keys(state.accounts);
+        if (keys.length === 0) {
+          state.accounts['acc_default'] = {
+            name: '1. Hesap',
+            activeInstrument: '',
+            instruments: {},
+            data: {}
+          };
+          state.activeAccount = 'acc_default';
+        } else {
+          state.activeAccount = keys[0];
+        }
+      }
+      return state.accounts[state.activeAccount];
+    }
+
     // Aktif enstrümanın verisine kolay erişim
     function getCurrentData() {
-      if (!state.activeInstrument || !state.instruments[state.activeInstrument]) {
+      const acc = getCurrentAccount();
+      if (!acc.activeInstrument || !acc.instruments[acc.activeInstrument]) {
         return { trades: [], targetPrice: '' };
       }
-      if (!state.data[state.activeInstrument]) {
-        state.data[state.activeInstrument] = { trades: [], targetPrice: '' };
+      if (!acc.data[acc.activeInstrument]) {
+        acc.data[acc.activeInstrument] = { trades: [], targetPrice: '' };
       }
-      return state.data[state.activeInstrument];
+      return acc.data[acc.activeInstrument];
     }
 
     // Aktif enstrüman bilgisine kolay erişim
     function getCurrentInstrument() {
-      if (!state.activeInstrument) return null;
-      return state.instruments[state.activeInstrument] || null;
+      const acc = getCurrentAccount();
+      if (!acc.activeInstrument) return null;
+      return acc.instruments[acc.activeInstrument] || null;
     }
 
     // DOM Elementleri
+    const accountSelect = document.getElementById('accountSelect');
+    const deleteAccountBtn = document.getElementById('deleteAccountBtn');
+    const openAddAccountBtn = document.getElementById('openAddAccountBtn');
+
     const avgTitleDisplay = document.getElementById('avgTitleDisplay');
     const avgPriceDisplay = document.getElementById('avgPriceDisplay');
     const totalLotsDisplay = document.getElementById('totalLotsDisplay');
@@ -461,7 +568,7 @@
     const confirmModalText = document.getElementById('confirmModalText');
     const cancelClearBtn = document.getElementById('cancelClearBtn');
     const confirmClearBtn = document.getElementById('confirmClearBtn');
-    // Onay modalının hangi amaçla açıldığını tut ('clearTrades' | 'deleteInstrument')
+    // Onay modalının hangi amaçla açıldığını tut ('clearTrades' | 'deleteInstrument' | 'deleteAccount')
     let confirmAction = 'clearTrades';
 
     const addInstrumentModal = document.getElementById('addInstrumentModal');
@@ -470,6 +577,12 @@
     const newInstrumentMultiplier = document.getElementById('newInstrumentMultiplier');
     const instrumentFormError = document.getElementById('instrumentFormError');
     const cancelAddInstrumentBtn = document.getElementById('cancelAddInstrumentBtn');
+
+    const addAccountModal = document.getElementById('addAccountModal');
+    const addAccountForm = document.getElementById('addAccountForm');
+    const newAccountName = document.getElementById('newAccountName');
+    const accountFormError = document.getElementById('accountFormError');
+    const cancelAddAccountBtn = document.getElementById('cancelAddAccountBtn');
 
     // Buluttan (Firestore) verileri canlı olarak dinle ve yükle
     async function initCloudSync() {
@@ -505,33 +618,75 @@
               const parsed = snapshot.data();
               isRemoteUpdate = true;
 
-              if (parsed.instruments && typeof parsed.instruments === 'object') {
-                state.instruments = { ...parsed.instruments };
-              } else {
-                state.instruments = {};
-              }
-
-              state.data = {};
-              if (parsed.data && typeof parsed.data === 'object') {
-                Object.keys(state.instruments).forEach(key => {
-                  if (parsed.data[key]) {
-                    state.data[key] = {
-                      trades: Array.isArray(parsed.data[key].trades) ? parsed.data[key].trades : [],
-                      targetPrice: typeof parsed.data[key].targetPrice === 'string' ? parsed.data[key].targetPrice : ''
-                    };
-                  } else {
-                    state.data[key] = { trades: [], targetPrice: '' };
+              if (parsed.accounts && typeof parsed.accounts === 'object' && Object.keys(parsed.accounts).length > 0) {
+                // Yeni çoklu hesap yapısı
+                state.accounts = {};
+                Object.entries(parsed.accounts).forEach(([accKey, accVal]) => {
+                  const insts = (accVal && accVal.instruments && typeof accVal.instruments === 'object') ? { ...accVal.instruments } : {};
+                  const accData = {};
+                  if (accVal && accVal.data && typeof accVal.data === 'object') {
+                    Object.keys(insts).forEach(iKey => {
+                      if (accVal.data[iKey]) {
+                        accData[iKey] = {
+                          trades: Array.isArray(accVal.data[iKey].trades) ? accVal.data[iKey].trades : [],
+                          targetPrice: typeof accVal.data[iKey].targetPrice === 'string' ? accVal.data[iKey].targetPrice : ''
+                        };
+                      } else {
+                        accData[iKey] = { trades: [], targetPrice: '' };
+                      }
+                    });
                   }
-                });
-              }
+                  const iKeys = Object.keys(insts);
+                  const activeInst = (accVal && accVal.activeInstrument && insts[accVal.activeInstrument])
+                    ? accVal.activeInstrument
+                    : (iKeys.length > 0 ? iKeys[0] : '');
 
-              const keys = Object.keys(state.instruments);
-              if (parsed.activeInstrument && state.instruments[parsed.activeInstrument]) {
-                state.activeInstrument = parsed.activeInstrument;
-              } else if (state.activeInstrument && state.instruments[state.activeInstrument]) {
-                // Mevcut seçimi koru
+                  state.accounts[accKey] = {
+                    name: (accVal && accVal.name) ? accVal.name : 'Hesap',
+                    activeInstrument: activeInst,
+                    instruments: insts,
+                    data: accData
+                  };
+                });
+
+                const accKeys = Object.keys(state.accounts);
+                if (state.activeAccount && state.accounts[state.activeAccount]) {
+                  // Kullanıcının mevcut seçili hesabını koru
+                } else if (parsed.activeAccount && state.accounts[parsed.activeAccount]) {
+                  state.activeAccount = parsed.activeAccount;
+                } else {
+                  state.activeAccount = accKeys[0];
+                }
               } else {
-                state.activeInstrument = keys.length > 0 ? keys[0] : '';
+                // Eski tek hesaplı verileri otomatik olarak "1. Hesap" altına taşı (veri kaybı olmaz)
+                const oldInsts = (parsed.instruments && typeof parsed.instruments === 'object') ? { ...parsed.instruments } : {};
+                const oldData = {};
+                if (parsed.data && typeof parsed.data === 'object') {
+                  Object.keys(oldInsts).forEach(key => {
+                    if (parsed.data[key]) {
+                      oldData[key] = {
+                        trades: Array.isArray(parsed.data[key].trades) ? parsed.data[key].trades : [],
+                        targetPrice: typeof parsed.data[key].targetPrice === 'string' ? parsed.data[key].targetPrice : ''
+                      };
+                    } else {
+                      oldData[key] = { trades: [], targetPrice: '' };
+                    }
+                  });
+                }
+                const oldKeys = Object.keys(oldInsts);
+                const oldActive = (parsed.activeInstrument && oldInsts[parsed.activeInstrument])
+                  ? parsed.activeInstrument
+                  : (oldKeys.length > 0 ? oldKeys[0] : '');
+
+                state.accounts = {
+                  acc_default: {
+                    name: '1. Hesap',
+                    activeInstrument: oldActive,
+                    instruments: oldInsts,
+                    data: oldData
+                  }
+                };
+                state.activeAccount = 'acc_default';
               }
 
               // Kullanıcı o an hedef fiyat kutusuna yazmıyorsa güncelle
@@ -565,9 +720,8 @@
       saveTimer = setTimeout(async () => {
         try {
           await setDoc(stateDocRef, {
-            activeInstrument: state.activeInstrument,
-            instruments: state.instruments,
-            data: state.data,
+            activeAccount: state.activeAccount,
+            accounts: state.accounts,
             updatedAt: Date.now()
           });
           setSyncStatus('connected', 'Senkronize');
@@ -576,6 +730,27 @@
           setSyncStatus('error', 'Kayıt Hatası');
         }
       }, 250);
+    }
+
+    // Hesap seçici (dropdown) seçeneklerini doldur
+    function renderAccountSelect() {
+      accountSelect.innerHTML = '';
+      const entries = Object.entries(state.accounts);
+      entries.forEach(([key, acc]) => {
+        const option = document.createElement('option');
+        option.value = key;
+        option.textContent = acc.name;
+        if (key === state.activeAccount) {
+          option.selected = true;
+        }
+        accountSelect.appendChild(option);
+      });
+      // Tek hesap kaldığında silme butonunu gizle (en az 1 hesap kalsın)
+      if (entries.length > 1) {
+        deleteAccountBtn.classList.remove('hidden');
+      } else {
+        deleteAccountBtn.classList.add('hidden');
+      }
     }
 
     // Fiyatı akıllı formatla (Gold için 2 basamak, Forex pariteleri için 4-5 basamak)
@@ -591,8 +766,9 @@
 
     // Açılır kutu (select) seçeneklerini doldur
     function renderInstrumentSelect() {
+      const acc = getCurrentAccount();
       instrumentSelect.innerHTML = '';
-      const entries = Object.entries(state.instruments);
+      const entries = Object.entries(acc.instruments);
       if (entries.length === 0) {
         const option = document.createElement('option');
         option.value = '';
@@ -605,7 +781,7 @@
         const option = document.createElement('option');
         option.value = key;
         option.textContent = item.text;
-        if (key === state.activeInstrument) {
+        if (key === acc.activeInstrument) {
           option.selected = true;
         }
         instrumentSelect.appendChild(option);
@@ -631,6 +807,7 @@
 
     // Hesaplamaları yap ve arayüzü güncelle
     function render() {
+      renderAccountSelect();
       const currentData = getCurrentData();
       const trades = currentData.trades;
       const totalTrades = trades.length;
@@ -896,14 +1073,85 @@
 
     // Enstrüman / Birim seçimi değişimi (Açılır kutu)
     instrumentSelect.addEventListener('change', () => {
+      const acc = getCurrentAccount();
       const selected = instrumentSelect.value;
-      if (selected && state.instruments[selected]) {
-        state.activeInstrument = selected;
+      if (selected && acc.instruments[selected]) {
+        acc.activeInstrument = selected;
         targetPriceInput.value = getCurrentData().targetPrice;
         hideError();
         saveState();
         render();
       }
+    });
+
+    // Hesap seçimi değişimi
+    accountSelect.addEventListener('change', () => {
+      const selected = accountSelect.value;
+      if (selected && state.accounts[selected]) {
+        state.activeAccount = selected;
+        targetPriceInput.value = getCurrentData().targetPrice;
+        hideError();
+        saveState();
+        render();
+      }
+    });
+
+    // Yeni Hesap Ekleme Modalı
+    openAddAccountBtn.addEventListener('click', () => {
+      accountFormError.classList.add('hidden');
+      accountFormError.textContent = '';
+      newAccountName.value = '';
+      addAccountModal.classList.remove('hidden');
+      setTimeout(() => newAccountName.focus(), 50);
+    });
+
+    cancelAddAccountBtn.addEventListener('click', () => {
+      addAccountModal.classList.add('hidden');
+    });
+
+    addAccountModal.addEventListener('click', (e) => {
+      if (e.target === addAccountModal) {
+        addAccountModal.classList.add('hidden');
+      }
+    });
+
+    addAccountForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      accountFormError.classList.add('hidden');
+
+      const name = newAccountName.value.trim();
+      if (!name) {
+        accountFormError.textContent = 'Lütfen bir hesap adı yazın.';
+        accountFormError.classList.remove('hidden');
+        newAccountName.focus();
+        return;
+      }
+
+      const key = 'acc_' + Date.now();
+      state.accounts[key] = {
+        name: name,
+        activeInstrument: '',
+        instruments: {},
+        data: {}
+      };
+      state.activeAccount = key;
+      targetPriceInput.value = '';
+
+      saveState();
+      render();
+      addAccountModal.classList.add('hidden');
+      hideError();
+    });
+
+    // Seçili hesabı silme butonu (modal ile onay ister)
+    deleteAccountBtn.addEventListener('click', () => {
+      const keys = Object.keys(state.accounts);
+      if (keys.length <= 1) return;
+      const currentAcc = getCurrentAccount();
+      confirmAction = 'deleteAccount';
+      confirmModalTitle.textContent = `${currentAcc.name} silinsin mi?`;
+      confirmModalText.textContent = `${currentAcc.name} ve içindeki tüm ürünler ile işlemler kalıcı olarak silinecek.`;
+      confirmModal.classList.remove('hidden');
     });
 
     // Yeni Ürün Ekleme Modalı
@@ -948,13 +1196,14 @@
 
       const key = 'custom_' + Date.now();
       const formattedMult = Number(multiplier).toLocaleString('tr-TR');
-      state.instruments[key] = {
+      const acc = getCurrentAccount();
+      acc.instruments[key] = {
         label: name,
         multiplier: multiplier,
         text: `${name} · ${formattedMult} Birim`
       };
-      state.data[key] = { trades: [], targetPrice: '' };
-      state.activeInstrument = key;
+      acc.data[key] = { trades: [], targetPrice: '' };
+      acc.activeInstrument = key;
       targetPriceInput.value = '';
 
       saveState();
@@ -988,14 +1237,24 @@
       confirmModal.classList.add('hidden');
     });
     confirmClearBtn.addEventListener('click', () => {
-      if (confirmAction === 'deleteInstrument' && state.activeInstrument) {
-        const keyToDelete = state.activeInstrument;
-        delete state.instruments[keyToDelete];
-        delete state.data[keyToDelete];
-        const remainingKeys = Object.keys(state.instruments);
-        state.activeInstrument = remainingKeys.length > 0 ? remainingKeys[0] : '';
+      const acc = getCurrentAccount();
+      if (confirmAction === 'deleteAccount') {
+        const keys = Object.keys(state.accounts);
+        if (keys.length > 1) {
+          const accKeyToDelete = state.activeAccount;
+          delete state.accounts[accKeyToDelete];
+          const remaining = Object.keys(state.accounts);
+          state.activeAccount = remaining[0];
+          targetPriceInput.value = getCurrentData().targetPrice;
+        }
+      } else if (confirmAction === 'deleteInstrument' && acc.activeInstrument) {
+        const keyToDelete = acc.activeInstrument;
+        delete acc.instruments[keyToDelete];
+        delete acc.data[keyToDelete];
+        const remainingKeys = Object.keys(acc.instruments);
+        acc.activeInstrument = remainingKeys.length > 0 ? remainingKeys[0] : '';
         targetPriceInput.value = getCurrentData().targetPrice;
-      } else if (state.activeInstrument) {
+      } else if (acc.activeInstrument) {
         getCurrentData().trades = [];
       }
       saveState();
