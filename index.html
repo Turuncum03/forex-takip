@@ -1,0 +1,1017 @@
+<!DOCTYPE html>
+<html lang="tr" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Forex Buy Ortalama & K/Z</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            surface: {
+              900: '#0b0e14',
+              800: '#131722',
+              700: '#1e222d',
+              600: '#2a2e39',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Sayı inputlarındaki okları gizle */
+    input[type="number"]::-webkit-outer-spin-button,
+    input[type="number"]::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+    body {
+      background-color: #0b0e14;
+      color: #f3f4f6;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="font-sans min-h-screen flex flex-col items-center justify-start pb-16 px-3 sm:px-4">
+
+  <!-- Ana Mobil Konteyner -->
+  <main class="w-full max-w-md mx-auto pt-4 space-y-4">
+
+    <!-- Üst Başlık -->
+    <header class="flex items-center justify-between px-1">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+          <!-- Yukarı ok / Trend ikonu -->
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"></polyline>
+            <polyline points="16 7 22 7 22 13"></polyline>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base font-bold text-white leading-tight">Buy Pozisyon Takibi</h1>
+          <p class="text-[11px] text-gray-400">Tüm cihazlarda anlık senkronize</p>
+        </div>
+      </div>
+      <!-- Bulut Senkronizasyon Durumu -->
+      <div id="syncStatus" class="flex items-center gap-1.5 text-[11px] font-medium text-gray-400 bg-surface-800 border border-surface-600/80 px-2.5 py-1 rounded-full">
+        <span id="syncDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+        <span id="syncText">Bağlanıyor...</span>
+      </div>
+    </header>
+
+    <!-- ENSTRÜMAN SEÇİCİ (EN ÜSTTE - AÇILIR KUTU & YENİ ÜRÜN EKLEME) -->
+    <section class="bg-surface-800 p-2 rounded-2xl border border-surface-600/80 shadow-lg shadow-black/20 flex items-center gap-2">
+      <div class="relative flex-1">
+        <select
+          id="instrumentSelect"
+          aria-label="Ürün seçin"
+          class="w-full appearance-none bg-surface-900 border border-surface-600 rounded-xl pl-3.5 pr-9 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition cursor-pointer"
+        >
+          <!-- JS ile doldurulacak -->
+        </select>
+        <!-- Özel Aşağı Ok İkonu -->
+        <div class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-gray-400">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 12 15 18 9"></polyline>
+          </svg>
+        </div>
+      </div>
+      <button
+        id="deleteInstrumentBtn"
+        type="button"
+        title="Seçili özel ürünü sil"
+        aria-label="Seçili özel ürünü sil"
+        class="hidden shrink-0 bg-rose-500/10 hover:bg-rose-500/20 active:scale-95 text-rose-400 border border-rose-500/30 p-3 rounded-xl transition flex items-center justify-center"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="3 6 5 6 21 6"></polyline>
+          <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+          <path d="M10 11v6"></path>
+          <path d="M14 11v6"></path>
+          <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+        </svg>
+      </button>
+      <button
+        id="openAddInstrumentBtn"
+        type="button"
+        class="shrink-0 bg-emerald-500/15 hover:bg-emerald-500/25 active:scale-95 text-emerald-400 border border-emerald-500/30 font-bold text-xs px-3.5 py-3 rounded-xl transition flex items-center gap-1.5"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="12" y1="5" x2="12" y2="19"></line>
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+        Ekle
+      </button>
+    </section>
+
+    <!-- 1. ÖZET KARTI -->
+    <section class="bg-surface-800 border border-surface-600/80 rounded-2xl p-4 shadow-xl shadow-black/30">
+      <div class="text-center pb-3 border-b border-surface-600/60">
+        <p id="avgTitleDisplay" class="text-xs font-medium text-gray-400 uppercase tracking-wider mb-1">Gold · Ağırlıklı Ortalama</p>
+        <div id="avgPriceDisplay" class="text-4xl font-extrabold text-white tracking-tight tabular-nums">
+          0.00
+        </div>
+      </div>
+      <div class="grid grid-cols-2 divide-x divide-surface-600/60 pt-3">
+        <div class="text-center pr-2">
+          <p class="text-[11px] text-gray-400 mb-0.5">Toplam Lot</p>
+          <p id="totalLotsDisplay" class="text-xl font-bold text-emerald-400 tabular-nums">0.00</p>
+          <p id="unitValueDisplay" class="text-[11px] font-medium text-gray-400 tabular-nums mt-0.5">(0.00 / 1 br)</p>
+        </div>
+        <div class="text-center pl-2">
+          <p class="text-[11px] text-gray-400 mb-0.5">Aktif İşlem</p>
+          <p id="tradeCountDisplay" class="text-xl font-bold text-blue-400 tabular-nums">0</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. HEDEF FİYAT & KÂR/ZARAR HESAPLAYICI -->
+    <section class="bg-surface-800 border border-surface-600/80 rounded-2xl p-4 shadow-lg shadow-black/20 space-y-3">
+      <div class="flex items-center justify-between">
+        <label for="targetPriceInput" class="text-xs font-semibold text-gray-300 uppercase tracking-wide">
+          Hedef Fiyat & K/Z
+        </label>
+        <span id="activeInstrumentBadge" class="text-[11px] font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-md">
+          Gold · 1 Birim
+        </span>
+      </div>
+
+      <div class="relative">
+        <input
+          type="number"
+          id="targetPriceInput"
+          step="any"
+          inputmode="decimal"
+          placeholder="Hedef fiyat girin..."
+          class="w-full bg-surface-900 border border-surface-600 rounded-xl px-4 py-3.5 text-xl font-bold text-white placeholder-gray-600 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition tabular-nums"
+        />
+        <button
+          id="clearTargetBtn"
+          type="button"
+          class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-400 hover:text-white bg-surface-700 px-2.5 py-1.5 rounded-lg"
+        >
+          Temizle
+        </button>
+      </div>
+
+      <!-- K/Z Sonuç Kutusu -->
+      <div id="pnlResultBox" class="rounded-xl bg-surface-900/90 border border-surface-600/60 p-3.5 flex items-center justify-between transition-colors">
+        <div>
+          <p class="text-[11px] text-gray-400 mb-0.5">Tahmini Kâr / Zarar</p>
+          <p id="pnlValueDisplay" class="text-2xl font-extrabold text-gray-400 tabular-nums">—</p>
+        </div>
+        <div class="text-right">
+          <p id="pnlPercentDisplay" class="text-sm font-bold text-gray-400 tabular-nums">0.00%</p>
+          <p id="priceDiffDisplay" class="text-[11px] text-gray-500 tabular-nums mt-0.5">Fark: 0.00</p>
+        </div>
+      </div>
+
+      <!-- Başa Baş Bilgisi -->
+      <div class="flex items-center justify-between text-[11px] text-gray-400 px-1">
+        <span>Başa baş (0 K/Z) fiyatı:</span>
+        <span id="breakevenDisplay" class="font-semibold text-gray-200 tabular-nums">—</span>
+      </div>
+    </section>
+
+    <!-- 3. YENİ ALIM EKLEME ALANI -->
+    <section class="bg-surface-800 border border-surface-600/80 rounded-2xl p-4 shadow-lg shadow-black/20">
+      <h2 class="text-xs font-semibold text-gray-300 uppercase tracking-wide mb-3">Yeni Buy İşlemi Ekle</h2>
+      <form id="addTradeForm" class="space-y-3" novalidate>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="entryPriceInput" class="block text-[11px] font-medium text-gray-400 mb-1">Alım Fiyatı</label>
+            <input
+              type="number"
+              id="entryPriceInput"
+              step="any"
+              inputmode="decimal"
+              placeholder="Örn: 2645.50"
+              class="w-full bg-surface-900 border border-surface-600 rounded-xl px-3.5 py-3 text-lg font-bold text-white placeholder-gray-600 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 tabular-nums"
+              required
+            />
+          </div>
+          <div>
+            <label for="entryLotInput" class="block text-[11px] font-medium text-gray-400 mb-1">Lot Sayısı</label>
+            <input
+              type="number"
+              id="entryLotInput"
+              step="any"
+              inputmode="decimal"
+              placeholder="Örn: 0.05"
+              class="w-full bg-surface-900 border border-surface-600 rounded-xl px-3.5 py-3 text-lg font-bold text-white placeholder-gray-600 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 tabular-nums"
+              required
+            />
+          </div>
+        </div>
+
+        <!-- Hata / Uyarı Mesajı -->
+        <p id="formError" class="hidden text-xs text-rose-400 font-medium px-1"></p>
+
+        <!-- Canlı Yeni Alım Simülasyonu (Kaydetmeden Önce Önizleme) -->
+        <div id="simulationPreview" class="hidden rounded-xl bg-surface-900/90 border border-emerald-500/30 p-3 space-y-2 transition-all">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              Alım Simülasyonu (Önizleme)
+            </span>
+            <span id="simDiffBadge" class="text-[11px] font-bold tabular-nums px-2 py-0.5 rounded-md bg-surface-800 text-gray-300">
+              0.00%
+            </span>
+          </div>
+          <div class="grid grid-cols-2 divide-x divide-surface-600/60 pt-1">
+            <div class="pr-2">
+              <p class="text-[10px] text-gray-400">Yeni Ortalama</p>
+              <p id="simNewAvg" class="text-lg font-extrabold text-white tabular-nums">0.00</p>
+            </div>
+            <div class="pl-3">
+              <p class="text-[10px] text-gray-400">Yeni Toplam Lot</p>
+              <p id="simNewLot" class="text-lg font-bold text-emerald-400 tabular-nums">0.00</p>
+            </div>
+          </div>
+        </div>
+
+        <button
+          type="submit"
+          class="w-full bg-emerald-500 hover:bg-emerald-400 active:scale-[0.98] text-gray-950 font-extrabold text-base py-3.5 rounded-xl shadow-lg shadow-emerald-500/20 transition flex items-center justify-center gap-2"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          Alım Ekle
+        </button>
+      </form>
+    </section>
+
+    <!-- 4. AÇIK İŞLEMLER LİSTESİ -->
+    <section class="bg-surface-800 border border-surface-600/80 rounded-2xl p-4 shadow-lg shadow-black/20">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-xs font-semibold text-gray-300 uppercase tracking-wide">
+          Açık İşlemler (<span id="listCountBadge">0</span>)
+        </h2>
+        <button
+          id="clearAllBtn"
+          type="button"
+          class="hidden text-xs font-semibold text-rose-400 hover:text-rose-300 bg-rose-500/10 hover:bg-rose-500/20 px-3 py-1.5 rounded-lg transition"
+        >
+          Tümünü Temizle
+        </button>
+      </div>
+
+      <!-- Liste Konteyneri -->
+      <div id="tradesList" class="space-y-2">
+        <!-- JS ile doldurulacak -->
+      </div>
+
+      <!-- Boş Durum -->
+      <div id="emptyState" class="text-center py-8 px-4">
+        <div class="w-12 h-12 mx-auto rounded-2xl bg-surface-700/70 flex items-center justify-center text-gray-500 mb-2.5">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+            <line x1="3" y1="9" x2="21" y2="9"></line>
+            <line x1="9" y1="21" x2="9" y2="9"></line>
+          </svg>
+        </div>
+        <p class="text-sm font-medium text-gray-400">Henüz işlem eklemedin</p>
+        <p class="text-xs text-gray-500 mt-0.5">Yukarıdan fiyat ve lot girerek başlayabilirsin.</p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Özel Onay Penceresi (alert/confirm yerine) -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm px-4">
+    <div class="w-full max-w-xs bg-surface-800 border border-surface-600 rounded-2xl p-5 shadow-2xl space-y-4">
+      <div class="space-y-1">
+        <h3 id="confirmModalTitle" class="text-base font-bold text-white">İşlemler silinsin mi?</h3>
+        <p id="confirmModalText" class="text-xs text-gray-400">Bu üründeki tüm kayıtlı işlemler kalıcı olarak temizlenecek. Diğer ürünlere dokunulmaz.</p>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button id="cancelClearBtn" type="button" class="py-2.5 rounded-xl bg-surface-700 hover:bg-surface-600 text-gray-200 text-sm font-semibold transition">
+          Vazgeç
+        </button>
+        <button id="confirmClearBtn" type="button" class="py-2.5 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-sm font-bold transition">
+          Evet, Sil
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Yeni Ürün Ekleme Penceresi -->
+  <div id="addInstrumentModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm px-4">
+    <form id="addInstrumentForm" class="w-full max-w-xs bg-surface-800 border border-surface-600 rounded-2xl p-5 shadow-2xl space-y-4" novalidate>
+      <div class="space-y-1">
+        <h3 class="text-base font-bold text-white">Yeni Ürün Ekle</h3>
+        <p class="text-xs text-gray-400">Ürünün adını ve 1 lotluk sözleşme büyüklüğünü girin.</p>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label for="newInstrumentName" class="block text-[11px] font-medium text-gray-400 mb-1">Ürün Adı</label>
+          <input
+            type="text"
+            id="newInstrumentName"
+            placeholder="Örn: EURUSD, Brent, XAGUSD"
+            maxlength="24"
+            class="w-full bg-surface-900 border border-surface-600 rounded-xl px-3.5 py-2.5 text-sm font-bold text-white placeholder-gray-600 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+            required
+          />
+        </div>
+        <div>
+          <label for="newInstrumentMultiplier" class="block text-[11px] font-medium text-gray-400 mb-1">Lot Sözleşme Büyüklüğü (Birim)</label>
+          <input
+            type="number"
+            id="newInstrumentMultiplier"
+            step="any"
+            inputmode="decimal"
+            placeholder="Örn: 1, 50, 100, 100000"
+            class="w-full bg-surface-900 border border-surface-600 rounded-xl px-3.5 py-2.5 text-sm font-bold text-white placeholder-gray-600 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 tabular-nums"
+            required
+          />
+        </div>
+        <p id="instrumentFormError" class="hidden text-xs text-rose-400 font-medium"></p>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button id="cancelAddInstrumentBtn" type="button" class="py-2.5 rounded-xl bg-surface-700 hover:bg-surface-600 text-gray-200 text-sm font-semibold transition">
+          Vazgeç
+        </button>
+        <button type="submit" class="py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-gray-950 text-sm font-extrabold transition">
+          Kaydet
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Uygulama Mantığı -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // Ortam değişkenleri ve Firebase kurulumu
+    const appId = 'forex-takip-c3a86';
+    const firebaseConfig = {
+      apiKey: "AIzaSyCQnJ5kbAJJ6RRtxyCoX00tXA98Fi9r_ek",
+      authDomain: "forex-takip-c3a86.firebaseapp.com",
+      projectId: "forex-takip-c3a86",
+      storageBucket: "forex-takip-c3a86.firebasestorage.app",
+      messagingSenderId: "76532758289",
+      appId: "1:76532758289:web:57f9b43afdf9b844483eb0",
+      measurementId: "G-8GF0ZKPDV8"
+    };
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let stateDocRef = null;
+    let isRemoteUpdate = false;
+
+    // Varsayılan enstrüman yok; kullanıcı tüm ürünleri kendisi ekleyip silebilir
+    let state = {
+      activeInstrument: '',
+      instruments: {},
+      data: {}
+    };
+
+    const syncDot = document.getElementById('syncDot');
+    const syncText = document.getElementById('syncText');
+
+    function setSyncStatus(status, text) {
+      if (!syncDot || !syncText) return;
+      syncDot.classList.remove('bg-amber-400', 'bg-emerald-400', 'bg-rose-400', 'animate-pulse');
+      if (status === 'connected') {
+        syncDot.classList.add('bg-emerald-400');
+      } else if (status === 'error') {
+        syncDot.classList.add('bg-rose-400');
+      } else {
+        syncDot.classList.add('bg-amber-400', 'animate-pulse');
+      }
+      syncText.textContent = text;
+    }
+
+    // Aktif enstrümanın verisine kolay erişim
+    function getCurrentData() {
+      if (!state.activeInstrument || !state.instruments[state.activeInstrument]) {
+        return { trades: [], targetPrice: '' };
+      }
+      if (!state.data[state.activeInstrument]) {
+        state.data[state.activeInstrument] = { trades: [], targetPrice: '' };
+      }
+      return state.data[state.activeInstrument];
+    }
+
+    // Aktif enstrüman bilgisine kolay erişim
+    function getCurrentInstrument() {
+      if (!state.activeInstrument) return null;
+      return state.instruments[state.activeInstrument] || null;
+    }
+
+    // DOM Elementleri
+    const avgTitleDisplay = document.getElementById('avgTitleDisplay');
+    const avgPriceDisplay = document.getElementById('avgPriceDisplay');
+    const totalLotsDisplay = document.getElementById('totalLotsDisplay');
+    const unitValueDisplay = document.getElementById('unitValueDisplay');
+    const tradeCountDisplay = document.getElementById('tradeCountDisplay');
+    const listCountBadge = document.getElementById('listCountBadge');
+    const breakevenDisplay = document.getElementById('breakevenDisplay');
+
+    const targetPriceInput = document.getElementById('targetPriceInput');
+    const clearTargetBtn = document.getElementById('clearTargetBtn');
+    const instrumentSelect = document.getElementById('instrumentSelect');
+    const deleteInstrumentBtn = document.getElementById('deleteInstrumentBtn');
+    const openAddInstrumentBtn = document.getElementById('openAddInstrumentBtn');
+    const activeInstrumentBadge = document.getElementById('activeInstrumentBadge');
+    const pnlResultBox = document.getElementById('pnlResultBox');
+    const pnlValueDisplay = document.getElementById('pnlValueDisplay');
+    const pnlPercentDisplay = document.getElementById('pnlPercentDisplay');
+    const priceDiffDisplay = document.getElementById('priceDiffDisplay');
+
+    const addTradeForm = document.getElementById('addTradeForm');
+    const entryPriceInput = document.getElementById('entryPriceInput');
+    const entryLotInput = document.getElementById('entryLotInput');
+    const formError = document.getElementById('formError');
+
+    const simulationPreview = document.getElementById('simulationPreview');
+    const simNewAvg = document.getElementById('simNewAvg');
+    const simNewLot = document.getElementById('simNewLot');
+    const simDiffBadge = document.getElementById('simDiffBadge');
+
+    const tradesList = document.getElementById('tradesList');
+    const emptyState = document.getElementById('emptyState');
+    const clearAllBtn = document.getElementById('clearAllBtn');
+
+    const confirmModal = document.getElementById('confirmModal');
+    const confirmModalTitle = document.getElementById('confirmModalTitle');
+    const confirmModalText = document.getElementById('confirmModalText');
+    const cancelClearBtn = document.getElementById('cancelClearBtn');
+    const confirmClearBtn = document.getElementById('confirmClearBtn');
+    // Onay modalının hangi amaçla açıldığını tut ('clearTrades' | 'deleteInstrument')
+    let confirmAction = 'clearTrades';
+
+    const addInstrumentModal = document.getElementById('addInstrumentModal');
+    const addInstrumentForm = document.getElementById('addInstrumentForm');
+    const newInstrumentName = document.getElementById('newInstrumentName');
+    const newInstrumentMultiplier = document.getElementById('newInstrumentMultiplier');
+    const instrumentFormError = document.getElementById('instrumentFormError');
+    const cancelAddInstrumentBtn = document.getElementById('cancelAddInstrumentBtn');
+
+    // Buluttan (Firestore) verileri canlı olarak dinle ve yükle
+    async function initCloudSync() {
+      if (!firebaseConfig) {
+        setSyncStatus('error', 'Çevrimdışı');
+        render();
+        return;
+      }
+
+      try {
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        // Kendi Firebase projemiz için doğrudan anonim giriş yap
+        await signInAnonymously(auth);
+
+        currentUser = auth.currentUser;
+        if (!currentUser) {
+          setSyncStatus('error', 'Bağlantı Yok');
+          render();
+          return;
+        }
+
+        // Tüm cihazların (telefon + bilgisayar) aynı veriyi görmesi için ortak döküman yolu
+        stateDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'portfolio', 'main');
+
+        // Anlık dinleme: Başka cihazda değişiklik olursa burada otomatik güncellenir
+        onSnapshot(
+          stateDocRef,
+          (snapshot) => {
+            if (snapshot.exists()) {
+              const parsed = snapshot.data();
+              isRemoteUpdate = true;
+
+              if (parsed.instruments && typeof parsed.instruments === 'object') {
+                state.instruments = { ...parsed.instruments };
+              } else {
+                state.instruments = {};
+              }
+
+              state.data = {};
+              if (parsed.data && typeof parsed.data === 'object') {
+                Object.keys(state.instruments).forEach(key => {
+                  if (parsed.data[key]) {
+                    state.data[key] = {
+                      trades: Array.isArray(parsed.data[key].trades) ? parsed.data[key].trades : [],
+                      targetPrice: typeof parsed.data[key].targetPrice === 'string' ? parsed.data[key].targetPrice : ''
+                    };
+                  } else {
+                    state.data[key] = { trades: [], targetPrice: '' };
+                  }
+                });
+              }
+
+              const keys = Object.keys(state.instruments);
+              if (parsed.activeInstrument && state.instruments[parsed.activeInstrument]) {
+                state.activeInstrument = parsed.activeInstrument;
+              } else if (state.activeInstrument && state.instruments[state.activeInstrument]) {
+                // Mevcut seçimi koru
+              } else {
+                state.activeInstrument = keys.length > 0 ? keys[0] : '';
+              }
+
+              // Kullanıcı o an hedef fiyat kutusuna yazmıyorsa güncelle
+              if (document.activeElement !== targetPriceInput) {
+                targetPriceInput.value = getCurrentData().targetPrice;
+              }
+
+              render();
+              isRemoteUpdate = false;
+            }
+            setSyncStatus('connected', 'Senkronize');
+          },
+          (err) => {
+            console.error('Bulut dinleme hatası:', err);
+            setSyncStatus('error', 'Senkron Hatası');
+          }
+        );
+      } catch (err) {
+        console.error('Bulut başlatma hatası:', err);
+        setSyncStatus('error', 'Bağlantı Hatası');
+        render();
+      }
+    }
+
+    // Verileri buluta kaydet (debounced olarak değil, doğrudan güvenli yazma)
+    let saveTimer = null;
+    function saveState() {
+      if (isRemoteUpdate || !currentUser || !stateDocRef) return;
+      clearTimeout(saveTimer);
+      setSyncStatus('loading', 'Kaydediliyor...');
+      saveTimer = setTimeout(async () => {
+        try {
+          await setDoc(stateDocRef, {
+            activeInstrument: state.activeInstrument,
+            instruments: state.instruments,
+            data: state.data,
+            updatedAt: Date.now()
+          });
+          setSyncStatus('connected', 'Senkronize');
+        } catch (err) {
+          console.error('Bulut kaydetme hatası:', err);
+          setSyncStatus('error', 'Kayıt Hatası');
+        }
+      }, 250);
+    }
+
+    // Fiyatı akıllı formatla (Gold için 2 basamak, Forex pariteleri için 4-5 basamak)
+    function formatSmartPrice(value) {
+      if (!isFinite(value)) return '0.00';
+      const abs = Math.abs(value);
+      if (abs === 0) return '0.00';
+      if (abs < 10) {
+        return value.toLocaleString('tr-TR', { minimumFractionDigits: 4, maximumFractionDigits: 5 });
+      }
+      return value.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+    }
+
+    // Açılır kutu (select) seçeneklerini doldur
+    function renderInstrumentSelect() {
+      instrumentSelect.innerHTML = '';
+      const entries = Object.entries(state.instruments);
+      if (entries.length === 0) {
+        const option = document.createElement('option');
+        option.value = '';
+        option.textContent = 'Ürün yok · + Ekle ile başlayın';
+        option.selected = true;
+        instrumentSelect.appendChild(option);
+        return;
+      }
+      entries.forEach(([key, item]) => {
+        const option = document.createElement('option');
+        option.value = key;
+        option.textContent = item.text;
+        if (key === state.activeInstrument) {
+          option.selected = true;
+        }
+        instrumentSelect.appendChild(option);
+      });
+    }
+
+    // Lot formatlama
+    function formatLot(value) {
+      return Number(value.toFixed(4)).toLocaleString('tr-TR', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 4
+      });
+    }
+
+    // Kâr/Zarar para formatlama
+    function formatPnL(value) {
+      const sign = value > 0 ? '+' : '';
+      return sign + value.toLocaleString('tr-TR', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+    }
+
+    // Hesaplamaları yap ve arayüzü güncelle
+    function render() {
+      const currentData = getCurrentData();
+      const trades = currentData.trades;
+      const totalTrades = trades.length;
+      let totalLot = 0;
+      let weightedSum = 0;
+
+      trades.forEach(t => {
+        totalLot += t.lot;
+        weightedSum += t.price * t.lot;
+      });
+
+      const avgPrice = totalLot > 0 ? weightedSum / totalLot : 0;
+
+      // Aktif enstrüman bilgisi ve açılır kutu
+      const currentInstrument = getCurrentInstrument();
+      renderInstrumentSelect();
+      // Seçili bir ürün varsa silme butonunu her zaman göster
+      if (currentInstrument) {
+        deleteInstrumentBtn.classList.remove('hidden');
+        avgTitleDisplay.textContent = `${currentInstrument.label} · Ağırlıklı Ortalama`;
+        activeInstrumentBadge.textContent = currentInstrument.text;
+      } else {
+        deleteInstrumentBtn.classList.add('hidden');
+        avgTitleDisplay.textContent = 'Ağırlıklı Ortalama';
+        activeInstrumentBadge.textContent = 'Ürün seçilmedi';
+      }
+
+      // Özet Kartı güncelle
+      avgPriceDisplay.textContent = totalLot > 0 ? formatSmartPrice(avgPrice) : '0.00';
+      totalLotsDisplay.textContent = formatLot(totalLot);
+      const unitValue = currentInstrument ? totalLot * currentInstrument.multiplier : 0;
+      const formattedUnitValue = unitValue.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      unitValueDisplay.textContent = `(${formattedUnitValue} / 1 br)`;
+      tradeCountDisplay.textContent = totalTrades;
+      listCountBadge.textContent = totalTrades;
+      breakevenDisplay.textContent = totalLot > 0 ? formatSmartPrice(avgPrice) : '—';
+
+      // Hedef fiyat temizle butonu görünürlüğü
+      if (targetPriceInput.value.trim() !== '') {
+        clearTargetBtn.classList.remove('hidden');
+      } else {
+        clearTargetBtn.classList.add('hidden');
+      }
+
+      // Kâr / Zarar Hesaplama
+      const targetVal = parseFloat(targetPriceInput.value);
+      if (currentInstrument && totalLot > 0 && !isNaN(targetVal) && targetVal > 0) {
+        const diff = targetVal - avgPrice;
+        const pnl = diff * totalLot * currentInstrument.multiplier;
+        const pct = (diff / avgPrice) * 100;
+
+        pnlValueDisplay.textContent = formatPnL(pnl);
+        pnlPercentDisplay.textContent = `${pct > 0 ? '+' : ''}${pct.toFixed(2)}%`;
+        priceDiffDisplay.textContent = `Fark: ${diff > 0 ? '+' : ''}${formatSmartPrice(diff)}`;
+
+        // Renklendirme
+        pnlResultBox.classList.remove('border-surface-600/60', 'border-emerald-500/40', 'bg-emerald-500/10', 'border-rose-500/40', 'bg-rose-500/10');
+        pnlValueDisplay.classList.remove('text-gray-400', 'text-emerald-400', 'text-rose-400');
+        pnlPercentDisplay.classList.remove('text-gray-400', 'text-emerald-400', 'text-rose-400');
+
+        if (pnl > 0) {
+          pnlResultBox.classList.add('border-emerald-500/40', 'bg-emerald-500/10');
+          pnlValueDisplay.classList.add('text-emerald-400');
+          pnlPercentDisplay.classList.add('text-emerald-400');
+        } else if (pnl < 0) {
+          pnlResultBox.classList.add('border-rose-500/40', 'bg-rose-500/10');
+          pnlValueDisplay.classList.add('text-rose-400');
+          pnlPercentDisplay.classList.add('text-rose-400');
+        } else {
+          pnlResultBox.classList.add('border-surface-600/60');
+          pnlValueDisplay.classList.add('text-gray-200');
+          pnlPercentDisplay.classList.add('text-gray-300');
+        }
+      } else {
+        pnlValueDisplay.textContent = '—';
+        pnlPercentDisplay.textContent = '0.00%';
+        priceDiffDisplay.textContent = 'Fark: 0.00';
+        pnlResultBox.classList.remove('border-emerald-500/40', 'bg-emerald-500/10', 'border-rose-500/40', 'bg-rose-500/10');
+        pnlResultBox.classList.add('border-surface-600/60');
+        pnlValueDisplay.classList.remove('text-emerald-400', 'text-rose-400', 'text-gray-200');
+        pnlValueDisplay.classList.add('text-gray-400');
+        pnlPercentDisplay.classList.remove('text-emerald-400', 'text-rose-400', 'text-gray-300');
+        pnlPercentDisplay.classList.add('text-gray-400');
+      }
+
+      // İşlem Listesi Render
+      tradesList.innerHTML = '';
+      if (totalTrades === 0) {
+        emptyState.classList.remove('hidden');
+        clearAllBtn.classList.add('hidden');
+      } else {
+        emptyState.classList.add('hidden');
+        clearAllBtn.classList.remove('hidden');
+
+        // En son eklenen en üstte görünsün
+        [...trades].reverse().forEach((trade, idx) => {
+          const orderNum = totalTrades - idx;
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between bg-surface-900 border border-surface-600/60 rounded-xl px-3.5 py-3';
+          row.innerHTML = `
+            <div class="flex items-center gap-3">
+              <span class="w-7 h-7 rounded-lg bg-emerald-500/15 text-emerald-400 text-xs font-bold flex items-center justify-center shrink-0">
+                #${orderNum}
+              </span>
+              <div>
+                <p class="text-sm font-bold text-white tabular-nums">${formatSmartPrice(trade.price)}</p>
+                <p class="text-[11px] text-gray-400 tabular-nums">Lot: <span class="text-gray-200 font-semibold">${formatLot(trade.lot)}</span></p>
+              </div>
+            </div>
+            <button
+              type="button"
+              data-id="${trade.id}"
+              class="delete-btn text-xs font-semibold text-gray-400 hover:text-rose-400 active:scale-95 bg-surface-800 hover:bg-rose-500/10 border border-surface-600/60 px-3 py-2 rounded-lg transition"
+            >
+              Sil
+            </button>
+          `;
+          tradesList.appendChild(row);
+        });
+      }
+
+      // Simülasyon önizlemesini de güncel tut
+      updateSimulation();
+    }
+
+    // Canlı Yeni Alım Simülasyonu Hesaplama
+    function updateSimulation() {
+      const price = parseFloat(entryPriceInput.value);
+      const lot = parseFloat(entryLotInput.value);
+
+      // Geçerli ürün, fiyat ve lot girilmediyse kutuyu gizle
+      if (!getCurrentInstrument() || isNaN(price) || price <= 0 || isNaN(lot) || lot <= 0) {
+        simulationPreview.classList.add('hidden');
+        return;
+      }
+
+      const trades = getCurrentData().trades;
+      let currentLot = 0;
+      let currentWeightedSum = 0;
+
+      trades.forEach(t => {
+        currentLot += t.lot;
+        currentWeightedSum += t.price * t.lot;
+      });
+
+      const currentAvg = currentLot > 0 ? currentWeightedSum / currentLot : 0;
+      const newTotalLot = currentLot + lot;
+      const newAvg = (currentWeightedSum + price * lot) / newTotalLot;
+
+      simNewAvg.textContent = formatSmartPrice(newAvg);
+      simNewLot.textContent = formatLot(newTotalLot);
+
+      // Mevcut pozisyon varsa farkı ve yüzdesel değişimi göster
+      if (currentLot > 0) {
+        const diff = newAvg - currentAvg;
+        const pct = (diff / currentAvg) * 100;
+        const sign = diff > 0 ? '+' : '';
+
+        simDiffBadge.textContent = `${sign}${formatSmartPrice(diff)} (${sign}${pct.toFixed(2)}%)`;
+        simDiffBadge.classList.remove(
+          'bg-surface-800', 'text-gray-300',
+          'bg-emerald-500/15', 'text-emerald-400',
+          'bg-rose-500/15', 'text-rose-400'
+        );
+
+        if (diff < 0) {
+          // Buy işlemde maliyetin düşmesi olumlu (yeşil)
+          simDiffBadge.classList.add('bg-emerald-500/15', 'text-emerald-400');
+        } else if (diff > 0) {
+          // Buy işlemde maliyetin yükselmesi (kırmızı)
+          simDiffBadge.classList.add('bg-rose-500/15', 'text-rose-400');
+        } else {
+          simDiffBadge.classList.add('bg-surface-800', 'text-gray-300');
+        }
+      } else {
+        simDiffBadge.textContent = 'İlk işlem';
+        simDiffBadge.className = 'text-[11px] font-bold tabular-nums px-2 py-0.5 rounded-md bg-blue-500/15 text-blue-400';
+      }
+
+      simulationPreview.classList.remove('hidden');
+    }
+
+    // Form hata göster/gizle
+    function showError(msg) {
+      formError.textContent = msg;
+      formError.classList.remove('hidden');
+    }
+    function hideError() {
+      formError.textContent = '';
+      formError.classList.add('hidden');
+    }
+
+    // Yeni işlem ekleme
+    addTradeForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      hideError();
+
+      if (!getCurrentInstrument()) {
+        showError('Önce yukarıdaki "+ Ekle" butonundan bir ürün ekleyin.');
+        return;
+      }
+
+      const price = parseFloat(entryPriceInput.value);
+      const lot = parseFloat(entryLotInput.value);
+
+      if (isNaN(price) || price <= 0) {
+        showError('Lütfen geçerli bir alım fiyatı girin.');
+        entryPriceInput.focus();
+        return;
+      }
+      if (isNaN(lot) || lot <= 0) {
+        showError('Lütfen geçerli bir lot sayısı girin.');
+        entryLotInput.focus();
+        return;
+      }
+
+      getCurrentData().trades.push({
+        id: Date.now() + Math.floor(Math.random() * 1000),
+        price,
+        lot
+      });
+
+      entryPriceInput.value = '';
+      entryLotInput.value = '';
+      entryPriceInput.focus();
+
+      saveState();
+      render();
+    });
+
+    // Tekil işlem silme (event delegation)
+    tradesList.addEventListener('click', (e) => {
+      const btn = e.target.closest('.delete-btn');
+      if (!btn) return;
+      const id = Number(btn.dataset.id);
+      const currentData = getCurrentData();
+      currentData.trades = currentData.trades.filter(t => t.id !== id);
+      saveState();
+      render();
+    });
+
+    // Hedef fiyat değişimi
+    targetPriceInput.addEventListener('input', () => {
+      if (!getCurrentInstrument()) return;
+      getCurrentData().targetPrice = targetPriceInput.value;
+      saveState();
+      render();
+    });
+
+    // Hedef fiyat temizleme
+    clearTargetBtn.addEventListener('click', () => {
+      targetPriceInput.value = '';
+      if (getCurrentInstrument()) {
+        getCurrentData().targetPrice = '';
+        saveState();
+      }
+      render();
+    });
+
+    // Yeni alım girişlerinde canlı simülasyonu güncelle
+    entryPriceInput.addEventListener('input', updateSimulation);
+    entryLotInput.addEventListener('input', updateSimulation);
+
+    // Enstrüman / Birim seçimi değişimi (Açılır kutu)
+    instrumentSelect.addEventListener('change', () => {
+      const selected = instrumentSelect.value;
+      if (selected && state.instruments[selected]) {
+        state.activeInstrument = selected;
+        targetPriceInput.value = getCurrentData().targetPrice;
+        hideError();
+        saveState();
+        render();
+      }
+    });
+
+    // Yeni Ürün Ekleme Modalı
+    openAddInstrumentBtn.addEventListener('click', () => {
+      instrumentFormError.classList.add('hidden');
+      instrumentFormError.textContent = '';
+      newInstrumentName.value = '';
+      newInstrumentMultiplier.value = '';
+      addInstrumentModal.classList.remove('hidden');
+      setTimeout(() => newInstrumentName.focus(), 50);
+    });
+
+    cancelAddInstrumentBtn.addEventListener('click', () => {
+      addInstrumentModal.classList.add('hidden');
+    });
+
+    addInstrumentModal.addEventListener('click', (e) => {
+      if (e.target === addInstrumentModal) {
+        addInstrumentModal.classList.add('hidden');
+      }
+    });
+
+    addInstrumentForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      instrumentFormError.classList.add('hidden');
+
+      const name = newInstrumentName.value.trim();
+      const multiplier = parseFloat(newInstrumentMultiplier.value);
+
+      if (!name) {
+        instrumentFormError.textContent = 'Lütfen bir ürün adı yazın.';
+        instrumentFormError.classList.remove('hidden');
+        newInstrumentName.focus();
+        return;
+      }
+      if (isNaN(multiplier) || multiplier <= 0) {
+        instrumentFormError.textContent = 'Lütfen geçerli bir sözleşme büyüklüğü girin.';
+        instrumentFormError.classList.remove('hidden');
+        newInstrumentMultiplier.focus();
+        return;
+      }
+
+      const key = 'custom_' + Date.now();
+      const formattedMult = Number(multiplier).toLocaleString('tr-TR');
+      state.instruments[key] = {
+        label: name,
+        multiplier: multiplier,
+        text: `${name} · ${formattedMult} Birim`
+      };
+      state.data[key] = { trades: [], targetPrice: '' };
+      state.activeInstrument = key;
+      targetPriceInput.value = '';
+
+      saveState();
+      render();
+      addInstrumentModal.classList.add('hidden');
+      hideError();
+    });
+
+    // Seçili ürünü silme butonu (modal ile onay ister)
+    deleteInstrumentBtn.addEventListener('click', () => {
+      const current = getCurrentInstrument();
+      if (!current) return;
+      const label = current.label;
+      confirmAction = 'deleteInstrument';
+      confirmModalTitle.textContent = `${label} ürünü silinsin mi?`;
+      confirmModalText.textContent = `${label} ürünü ve altındaki tüm kayıtlı işlemler kalıcı olarak silinecek.`;
+      confirmModal.classList.remove('hidden');
+    });
+
+    // Tümünü Temizle modal açma/kapama
+    clearAllBtn.addEventListener('click', () => {
+      const current = getCurrentInstrument();
+      if (!current) return;
+      const label = current.label;
+      confirmAction = 'clearTrades';
+      confirmModalTitle.textContent = `${label} işlemleri silinsin mi?`;
+      confirmModalText.textContent = `Sadece ${label} altındaki kayıtlı işlemler silinecek. Diğer ürünlerine dokunulmaz.`;
+      confirmModal.classList.remove('hidden');
+    });
+    cancelClearBtn.addEventListener('click', () => {
+      confirmModal.classList.add('hidden');
+    });
+    confirmClearBtn.addEventListener('click', () => {
+      if (confirmAction === 'deleteInstrument' && state.activeInstrument) {
+        const keyToDelete = state.activeInstrument;
+        delete state.instruments[keyToDelete];
+        delete state.data[keyToDelete];
+        const remainingKeys = Object.keys(state.instruments);
+        state.activeInstrument = remainingKeys.length > 0 ? remainingKeys[0] : '';
+        targetPriceInput.value = getCurrentData().targetPrice;
+      } else if (state.activeInstrument) {
+        getCurrentData().trades = [];
+      }
+      saveState();
+      render();
+      confirmModal.classList.add('hidden');
+    });
+    // Modal dışına tıklayınca kapat
+    confirmModal.addEventListener('click', (e) => {
+      if (e.target === confirmModal) {
+        confirmModal.classList.add('hidden');
+      }
+    });
+
+    // Başlat
+    render();
+    initCloudSync();
+  </script>
+</body>
+</html>
